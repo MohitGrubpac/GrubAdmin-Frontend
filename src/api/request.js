@@ -78,7 +78,8 @@ export const makeRequest = async (
 		if (
 			typeof window !== "undefined" &&
 			!isRedirecting &&
-			!window.location.pathname.includes("/login")
+			!window.location.pathname.includes("/login") &&
+			window.location.pathname !== "/reset-password"
 		) {
 			isRedirecting = true;
 			window.location.href = "/login";
