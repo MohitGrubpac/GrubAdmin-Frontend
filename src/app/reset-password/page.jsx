@@ -23,7 +23,7 @@ function ResetPasswordContent() {
 	const handleSave = async (password) => {
 		try {
 			const response = await authService.forgotPasswordConfirm({
-				email: decodeURIComponent(email),
+				email,
 				otp: token,
 				password,
 			});
