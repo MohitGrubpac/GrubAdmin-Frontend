@@ -1,4 +1,7 @@
 "use client";
+import { PermissionProvider } from "@/context/PermissionContext";
+import { AuthProvider } from "@/context/AuthContext";
+import { ImpersonationProvider } from "@/context/ImpersonationContext";
 import { useState } from "react";
 import Sidebar from "./sidebar";
 import Header from "@/components/layout/Header";
@@ -23,6 +26,23 @@ function isBareRoute(pathname) {
 }
 
 export default function ClientLayout({ children }) {
+  const pathname = usePathname();
+
+  // Reset links authenticate with the emailed token, without a dashboard session.
+  if (pathname === "/reset-password") return children;
+
+  return (
+    <AuthProvider>
+      <PermissionProvider>
+        <ImpersonationProvider>
+          <PortalLayout>{children}</PortalLayout>
+        </ImpersonationProvider>
+      </PermissionProvider>
+    </AuthProvider>
+  );
+}
+
+function PortalLayout({ children }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const pathname = usePathname();
 
