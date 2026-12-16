@@ -8,6 +8,7 @@ import {
 	useState,
 } from "react";
 import { accountService } from "@/api/services/accountService";
+import { useAuth } from "@/context/AuthContext";
 
 const PermissionContext = createContext({
   user: null,
@@ -19,6 +20,7 @@ const PermissionContext = createContext({
 });
 
 export function PermissionProvider({ children }) {
+  const { user: sessionUser, isAuthenticated, isInitialized } = useAuth();
   const [user, setUser] = useState(null);
   const [permissions, setPermissions] = useState(new Set());
   const [loading, setLoading] = useState(true);
@@ -64,6 +66,7 @@ export function PermissionProvider({ children }) {
   }, []);
 
   const load = useCallback(async (isBackground = false) => {
+    if (!isAuthenticated) return;
     if (!isBackground) {
       setLoading(true);
     }
@@ -103,27 +106,29 @@ export function PermissionProvider({ children }) {
     } finally {
       setLoading(false);
     }
-  }, [flattenPermissions, buildPermissionsByModule]);
+  }, [isAuthenticated, flattenPermissions, buildPermissionsByModule]);
 
   useEffect(() => {
-    load();
-  }, [load]);
-
-  // Refresh permissions whenever auth cookie changes (login/logout) or tab gains focus
-  useEffect(() => {
-    const onAuthChanged = () => { load(true); };
-    const onFocus = () => { load(true); };
-    if (typeof window !== 'undefined') {
-      window.addEventListener('auth-changed', onAuthChanged);
-      window.addEventListener('focus', onFocus);
+    if (!isInitialized) return;
+    if (!isAuthenticated) {
+      setUser(null);
+      setPermissions(new Set());
+      setPermissionsByModule({});
+      setLoading(false);
+      return;
     }
-    return () => {
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('auth-changed', onAuthChanged);
-        window.removeEventListener('focus', onFocus);
-      }
-    };
-  }, [load]);
+
+    // A 401 clears the cookie and emits auth-changed. Fetch only after
+    // AuthProvider confirms a session, never in response to cookie cleanup.
+    const source = sessionUser?.permissions_json || sessionUser?.role?.permissions_json;
+    setUser(sessionUser);
+    setPermissions(flattenPermissions(source));
+    setPermissionsByModule(buildPermissionsByModule(source));
+    setLoading(false);
+    const onFocus = () => load(true);
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [isInitialized, isAuthenticated, sessionUser, flattenPermissions, buildPermissionsByModule, load]);
 
 const can = useCallback(
   (permission, module) => {
