@@ -2,10 +2,11 @@
 import { PermissionProvider } from "@/context/PermissionContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { ImpersonationProvider } from "@/context/ImpersonationContext";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Sidebar from "./sidebar";
 import Header from "@/components/layout/Header";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
 
 const VERTICAL_DASHBOARDS = [
   "/delivery/dashboard",
@@ -45,12 +46,27 @@ export default function ClientLayout({ children }) {
 function PortalLayout({ children }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
+  const { isAuthenticated, isInitialized, isLoading } = useAuth();
 
   const toggleSidebar = () => setSidebarCollapsed(!sidebarCollapsed);
   const closeSidebar = () => setSidebarCollapsed(true);
 
+  // Never render the protected shell (sidebar/header/dashboard content) until
+  // the session has been validated. This avoids the brief dashboard flash for
+  // unauthenticated users opening a protected URL directly.
+  useEffect(() => {
+    if (isInitialized && !isLoading && !isAuthenticated) {
+      router.replace("/login");
+    }
+  }, [isAuthenticated, isInitialized, isLoading, router]);
+
   if (isBareRoute(pathname)) {
     return <>{children}</>;
+  }
+
+  if (!isInitialized || isLoading || !isAuthenticated) {
+    return null;
   }
 
   if (isImpersonationRoute(pathname)) {

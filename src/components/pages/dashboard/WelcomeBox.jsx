@@ -11,7 +11,7 @@ import { accountService } from "@/api/services/accountService";
 import { getApiError } from "@/api/errorHandler";
 
 export default function WelcomeBox() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -29,11 +29,16 @@ export default function WelcomeBox() {
   const displayName = user?.first_name || "there";
 
   useEffect(() => {
+    // Only prompt users who actually need to set a password. Credentials
+    // logins already have one (is_password_set: true), so they must not see
+    // this modal even when the localStorage hint was cleared on logout.
+    if (!user || user.is_password_set) return;
+
     const hasShownPasswordModal = localStorage.getItem("hasShownPasswordModal");
     if (!hasShownPasswordModal) {
       setModalOpen(true);
     }
-  }, []);
+  }, [user]);
 
   const onSubmit = async (data) => {
     try {
@@ -45,6 +50,7 @@ export default function WelcomeBox() {
       if (response?.success) {
         setModalOpen(false);
         localStorage.setItem("hasShownPasswordModal", "true");
+        updateUser({ is_password_set: true });
         showSuccess("Password set successfully!");
         return;
       }

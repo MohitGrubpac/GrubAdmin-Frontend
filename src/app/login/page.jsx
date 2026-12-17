@@ -174,11 +174,11 @@ export default function LoginPage() {
 	};
 
 	const onLoginError = () => {
-		if (errors.password) {
-			showError("Password is required");
-		} else if (errors.email) {
-			showError(errors.email.message);
-		}
+		// react-hook-form renders the field-level errors below each input.
+		// Show both messages as toasts too, instead of only the password one.
+		const messages = [errors.email?.message, errors.password?.message]
+			.filter(Boolean);
+		if (messages.length) showError(messages.join(" "));
 	};
 
 	// Forgot Password — Figma: SEND RESET LINK (email magic link, not OTP modal)
@@ -418,6 +418,11 @@ export default function LoginPage() {
 									)}
 								</button>
 							</div>
+							{errors.password && (
+								<p className="text-red-500 text-sm -mt-2">
+									{errors.password.message}
+								</p>
+							)}
 
 							<div className="flex items-center justify-between">
 								<div className="flex items-center gap-2">
